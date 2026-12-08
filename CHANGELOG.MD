@@ -2,6 +2,22 @@
 
 All notable changes to **Textures2K Patcher** are documented in this file.
 
+## - 2026-12-08
+
+### Fixed
+- **Non-power-of-two GOB deswizzling:** mip 0 is read from the full padded `Gob` surface instead of `Linear`. This removes the opaque black blocks in the bottom-right corner of 4K textures such as `2867x1434` and `717x2867`.
+- **33 textures restored:** the rock, moss, wood, castle and dragonblood textures that were skipped in 1.0.x are converted again at full 2K. Only `Rock_LargeCliffWide_A` (`alb` and `nrm`) remains on the precaution list.
+
+### Added
+- **Incremental upgrade:** re-running 2.0.0 over an existing 2K folder rebuilds only the affected files (`Gob > Linear`) and logs them as `reconverted-gob`.
+- **Native Windows folder browser:** `B` opens the Windows folder dialog during pack selection.
+
+### Build Verification
+- **Archive:** `Textures2K_Patcher_2.0.0.zip`
+- **SHA-256:** `f10bd932912e016ed971ab1be5907a1eb403fb8b824139ec70a5d93c6490198a`
+
+---
+
 ## - 2026-12-01
 
 ### Fixed

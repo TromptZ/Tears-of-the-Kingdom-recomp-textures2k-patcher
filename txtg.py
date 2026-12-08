@@ -109,7 +109,8 @@ class Txtg:
         BlockRowBytes = GobCol * Gobs
         return dict(Wb=Wb, Hb=Hb, RowBytes=RowBytes, BH=BH, BlockRows=BlockRows,
                     Gobs=Gobs, GobCol=GobCol, BlockRowBytes=BlockRowBytes,
-                    Linear=RowBytes * Hb)
+                    Linear=RowBytes * Hb,
+                    Gob=BlockRowBytes * ((Hb + BlockRows - 1) // BlockRows))
 
 
 def transfer(src, dst, g, to_linear):
@@ -158,7 +159,9 @@ def write_dds(path, w, h, dxgi, data, mipcount=1):
 def export_mip0(t, out_dds):
     blob = t.frame(0)
     g = t.geom(t.w, t.h)
-    lin = deswizzle(blob[:g['Linear']], g)
+    if len(blob) < g['Gob']:
+        blob = blob + bytes(g['Gob'] - len(blob))
+    lin = deswizzle(blob, g)
     write_dds(out_dds, t.w, t.h, t.dxgi, lin)
     return g
 

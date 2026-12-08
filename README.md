@@ -4,6 +4,14 @@ A lightweight standalone tool that converts the **HDPacks 4K Texture Pack** for 
 
 > **Note:** No game files, textures, or Nintendo assets are included. You need the original 4K pack already extracted on your PC.
 
+**Current version: 2.0.0**
+
+## What's New in 2.0.0
+* **Non-power-of-two GOB fix:** mip 0 is now read from the full padded GOB surface instead of `Linear`. Textures such as `2867x1434` and `717x2867` (rock, moss, wood, castle) no longer get opaque black blocks in the bottom-right corner and keep their real 2K detail.
+* **33 textures restored:** previously skipped textures are back at full 2048 px. Only `Rock_LargeCliffWide_A` (`alb` and `nrm`) remains on the precaution list.
+* **Incremental upgrade:** running 2.0.0 over an existing 2K folder rebuilds only the affected files (`reconverted-gob`) and skips the rest.
+* **Native folder picker:** type `B` to choose the pack with the Windows folder dialog.
+
 ## Download
 Grab the latest standalone `.zip` (includes Portable Python, `texconv`, and `txtg-cli` — no setup required) from the **[Releases](../../releases)** page.
 
@@ -25,6 +33,14 @@ Nexusmods: https://www.nexusmods.com/legendofzeldatearsofthekingdom/mods/208
 * Downscales textures larger than 2048px down to **2K**, keeping original BC compression and mipmaps.
 * Patches `System/HeapSize/Product.Nin_NX_NVN.HeapDef.byml.zs` to cap the texture heap at **1,800,000 KiB** (6 GB preset) or **2,600,000 KiB** (8 GB preset).
 * Tested on a **GTX 1660 Super (6 GB)** for 6.5+ hours with ~4.0–4.2 GB dedicated VRAM usage and zero memory leaks.
+
+## Texturas problemáticas do HDPacks
+
+A versão 2.0.0 corrigiu o deswizzle do bloco GOB em texturas cujo lado não é potência de 2 (por exemplo 2867x1434 e 717x2867). O mip 0 agora é lido da superfície GOB completa com padding, e não mais cortado em `Linear`, o que elimina as faixas pretas no canto inferior direito.
+
+Permanecem fora do pacote gerado apenas `rock_largecliffwide_a_alb` e `rock_largecliffwide_a_nrm`, por precaução, até o defeito original dessas duas ser explicado. Nessas duas o jogo usa a textura da Nintendo.
+
+Ao rodar a 2.0.0 sobre uma pasta 2K criada por versões antigas, as texturas afetadas são reconvertidas a partir do pack 4K automaticamente, sem precisar apagar o mod.
 
 ## Credits & License
 * Created by **Trompt** (`@TromptZ`).

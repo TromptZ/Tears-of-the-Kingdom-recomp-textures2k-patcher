@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Textures2K Patcher 1.0.3
+Textures2K Patcher 2.0.0
 ========================
 Created by Trompt.
 
@@ -50,20 +50,19 @@ import vram
 
 TARGET = 2048
 PRESETS = {6: 1800000, 8: 2600000}          # KiB of TextureHeap
-VERSION = "1.0.3"
+VERSION = "2.0.0"
 STATE_NAME = "_patcher_state.json"
 STATE_FORMAT = 1
 HEAPDEF_REL = os.path.join("System", "HeapSize", "Product.Nin_NX_NVN.HeapDef.byml.zs")
 TEXCONV = os.path.join(HERE, "bin", "texconv.exe")
 TXTGCLI = os.path.join(HERE, "bin", "txtg-cli.exe")
 SKIP_SUFFIX = (".rsizetable.zs",)
-# BC1/BC1sRGB textures that carry the HDPacks upscale alpha artifact
-# (transparent blocks encoded as opaque black). The game is sent to the
-# original Nintendo texture for these, instead of copying/converting the
-# defective source file.
+# Textures kept out of the generated pack on purpose. The old list was a
+# workaround for the GOB truncation fixed in 2.0.0; only this pair remains
+# until its in-game defect is explained.
 SKIP_DEFECTIVE_BC1 = frozenset({
-    "plant_treedragonblood_bark_c_alb.txtg",
-    "plant_treedragonblood_bark_c_nrm.txtg",
+    "rock_largecliffwide_a_alb.txtg",
+    "rock_largecliffwide_a_nrm.txtg",
 })
 
 BANNER = r"""
@@ -103,32 +102,59 @@ def ask(text, default=""):
 
 
 def browse_folder():
-    """Open Windows' native folder picker; return the path, or None on cancel.
-
-    Uses PowerShell's FolderBrowserDialog, which needs STA mode. Nothing is
-    installed and no third-party module is required.
-    """
-    ps = r"""
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Add-Type -AssemblyName System.Windows.Forms
-$dlg = New-Object System.Windows.Forms.FolderBrowserDialog
-$dlg.Description = 'Select the 4K texture pack folder (the one with romfs inside)'
-$dlg.ShowNewFolderButton = $false
-if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-    [Console]::Out.WriteLine($dlg.SelectedPath)
-}
-"""
-    exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
-                       "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-    if not os.path.isfile(exe):
-        exe = "powershell.exe"
+    """Open Windows' native modern folder picker via ctypes; return path or None."""
     try:
-        r = subprocess.run([exe, "-NoProfile", "-STA", "-Command", ps],
-                           capture_output=True, text=True,
-                           encoding="utf-8", errors="replace")
-        paths = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip()]
-        if r.returncode == 0 and paths and os.path.isdir(paths[-1]):
-            return paths[-1]
+        import ctypes
+        import ctypes.wintypes as wt
+
+        ole32 = ctypes.windll.ole32
+        shell32 = ctypes.windll.shell32
+        kernel32 = ctypes.windll.kernel32
+
+        ole32.CoInitialize(None)
+        try:
+            hwnd = kernel32.GetConsoleWindow()
+
+            class BROWSEINFOW(ctypes.Structure):
+                _fields_ = [
+                    ("hwndOwner", wt.HWND),
+                    ("pidlRoot", ctypes.c_void_p),
+                    ("pszDisplayName", wt.LPWSTR),
+                    ("lpszTitle", wt.LPCWSTR),
+                    ("ulFlags", wt.UINT),
+                    ("lpfn", ctypes.c_void_p),
+                    ("lParam", wt.LPARAM),
+                    ("iImage", ctypes.c_int),
+                ]
+
+            shell32.SHBrowseForFolderW.argtypes = [ctypes.POINTER(BROWSEINFOW)]
+            shell32.SHBrowseForFolderW.restype = ctypes.c_void_p
+            shell32.SHGetPathFromIDListW.argtypes = [ctypes.c_void_p, wt.LPWSTR]
+            shell32.SHGetPathFromIDListW.restype = wt.BOOL
+            ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+
+            display_buf = ctypes.create_unicode_buffer(260)
+            bi = BROWSEINFOW(
+                hwndOwner=hwnd,
+                pidlRoot=None,
+                pszDisplayName=ctypes.cast(display_buf, wt.LPWSTR),
+                lpszTitle="Select the 4K texture pack folder (the one with romfs inside)",
+                ulFlags=0x0040 | 0x0001,
+                lpfn=None,
+                lParam=0,
+                iImage=0,
+            )
+            pidl = shell32.SHBrowseForFolderW(ctypes.byref(bi))
+            if not pidl:
+                return None
+            try:
+                path_buf = ctypes.create_unicode_buffer(32768)
+                if shell32.SHGetPathFromIDListW(pidl, path_buf) and os.path.isdir(path_buf.value):
+                    return os.path.normpath(path_buf.value)
+            finally:
+                ole32.CoTaskMemFree(pidl)
+        finally:
+            ole32.CoUninitialize()
     except Exception as e:
         print("  (the folder picker could not be opened: %s)" % e)
     return None
@@ -195,6 +221,21 @@ def write_state(out_path, **fields):
         os.replace(tmp, path)
     except OSError as e:
         print("  (warning: could not write %s: %s)" % (STATE_NAME, e))
+
+
+def version_lt(a, b):
+    """True when version string a is older than b (numeric, dot separated)."""
+    def parts(v):
+        out = []
+        for chunk in str(v).split("."):
+            try:
+                out.append(int(chunk))
+            except ValueError:
+                out.append(0)
+        return out
+    pa, pb = parts(a), parts(b)
+    n = max(len(pa), len(pb))
+    return tuple(pa + [0] * (n - len(pa))) < tuple(pb + [0] * (n - len(pb)))
 
 
 def find_romfs(path):
@@ -500,6 +541,11 @@ def main():
                   % (state["preset"], preset))
     else:
         print("  will be created: %s" % out_path)
+
+    gob_fix_done = bool((state or {}).get("gob_fix"))
+    state_version = (state or {}).get("tool_version", "0")
+    reconvert_gob = resume and (version_lt(state_version, VERSION) or not gob_fix_done)
+
     free = free_space(out_path)
     if free is not None and free < total_bytes * 1.1:
         print("  WARNING: only %s free on that drive; the new pack needs about %s"
@@ -511,6 +557,7 @@ def main():
     heap_src = os.path.join(romfs, HEAPDEF_REL)
     has_heap = os.path.isfile(heap_src)
     plan_conv, plan_copy, plan_skip = [], [], []
+    gob_fix_files = set()
     for rel, full in entries:
         low = rel.lower()
         if low.endswith(SKIP_SUFFIX):
@@ -532,6 +579,9 @@ def main():
             elif t.dxgi is None:
                 plan_copy.append((rel, full, t.label + " (not convertible)"))
             else:
+                g = t.geom(t.w, t.h)
+                if g["Gob"] > g["Linear"]:
+                    gob_fix_files.add(rel)
                 plan_conv.append((rel, full, (t.w, t.h, t.layers, t.mips, t.label, t.dxgi)))
         else:
             plan_copy.append((rel, full, ""))
@@ -562,6 +612,7 @@ def main():
                 preset=preset,
                 heap_texture_kb=heap_value,
                 target_px=TARGET,
+                gob_fix=gob_fix_done,
                 started=(state or {}).get("started")
                 or time.strftime("%Y-%m-%d %H:%M:%S"),
                 status="running")
@@ -575,7 +626,8 @@ def main():
     if not resume:
         log.writerow(["file", "action", "note", "src_bytes", "dst_bytes"])
 
-    stats = dict(converted=0, copied=0, skipped=0, failed=0, resumed=0)
+    stats = dict(converted=0, copied=0, skipped=0, failed=0, resumed=0,
+                 gob_reconverted=0)
     saved = 0
     t_start = time.time()
     todo = len(plan_conv) + len(plan_copy)
@@ -612,22 +664,27 @@ def main():
     for rel, full, meta in plan_conv:
         dst = os.path.join(romfs_out, rel)
         src_size = os.path.getsize(full)
-        if os.path.isfile(dst):
+        dst_existed = os.path.isfile(dst)
+        if dst_existed:
             try:
                 txtg.validate(dst)
-                stats["resumed"] += 1
-                log.writerow([rel, "resumed", "", src_size, os.path.getsize(dst)])
-                done += 1
-                progress()
-                continue
+                if not (reconvert_gob and rel in gob_fix_files):
+                    stats["resumed"] += 1
+                    log.writerow([rel, "resumed", "", src_size, os.path.getsize(dst)])
+                    done += 1
+                    progress()
+                    continue
             except Exception:
                 pass
+        redo_gob = dst_existed and reconvert_gob and rel in gob_fix_files
         try:
             nw, nh, nmips = convert_texture(full, dst, meta, workdir)
             dst_size = os.path.getsize(dst)
             stats["converted"] += 1
+            if redo_gob:
+                stats["gob_reconverted"] += 1
             saved += src_size - dst_size
-            log.writerow([rel, "downscaled",
+            log.writerow([rel, "reconverted-gob" if redo_gob else "downscaled",
                           "%dx%d->%dx%d %s %d mips" % (meta[0], meta[1], nw, nh, meta[4], nmips),
                           src_size, dst_size])
         except Exception as e:
@@ -673,6 +730,9 @@ def main():
     print("\n  done in %s" % _clock(el))
     print("  downscaled: %d   copied: %d   resumed: %d   failed: %d"
           % (stats["converted"], stats["copied"], stats["resumed"], stats["failed"]))
+    if stats["gob_reconverted"]:
+        print("  rebuilt from the 4K source (old truncated copy): %d"
+              % stats["gob_reconverted"])
     print("  saved by downscaling: %s" % human(max(0, saved)))
     print("  output: %s" % out_path)
     print("  log:    %s" % log_path)
@@ -687,6 +747,9 @@ def main():
         f.write("preset:    %d GB (TextureHeap = %d KiB)\n" % (preset, heap_value))
         f.write("downscaled: %d\ncopied: %d\nresumed: %d\nfailed: %d\n"
                 % (stats["converted"], stats["copied"], stats["resumed"], stats["failed"]))
+        if stats["gob_reconverted"]:
+            f.write("rebuilt:   %d (old truncated GOB copy replaced)\n"
+                    % stats["gob_reconverted"])
         f.write("saved:     %s\n" % human(max(0, saved)))
         f.write("elapsed:   %s\n" % _clock(el))
         if has_heap:
@@ -705,8 +768,10 @@ def main():
                 or time.strftime("%Y-%m-%d %H:%M:%S"),
                 finished=time.strftime("%Y-%m-%d %H:%M:%S"),
                 status="incomplete" if heap_error else "complete",
+                gob_fix=True,
                 downscaled=stats["converted"],
                 copied=stats["copied"],
+                gob_reconverted=stats["gob_reconverted"],
                 failed=stats["failed"],
                 heapdef="failed" if heap_error else ("patched" if has_heap else "none"))
 

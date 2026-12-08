@@ -1,4 +1,4 @@
-Textures2K Patcher 1.0.3 - third-party notices
+Textures2K Patcher 2.0.0 - third-party notices
 ==============================================
 
 Created by Trompt. This tool is distributed under the GNU Affero General
