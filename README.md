@@ -4,13 +4,7 @@ A lightweight standalone tool that converts the **HDPacks 4K Texture Pack** for 
 
 > **Note:** No game files, textures, or Nintendo assets are included. You need the original 4K pack already extracted on your PC.
 
-**Current version: 2.0.0**
-
-## What's New in 2.0.0
-* **Non-power-of-two GOB fix:** mip 0 is now read from the full padded GOB surface instead of `Linear`. Textures such as `2867x1434` and `717x2867` (rock, moss, wood, castle) no longer get opaque black blocks in the bottom-right corner and keep their real 2K detail.
-* **33 textures restored:** previously skipped textures are back at full 2048 px. Only `Rock_LargeCliffWide_A` (`alb` and `nrm`) remains on the precaution list.
-* **Incremental upgrade:** running 2.0.0 over an existing 2K folder rebuilds only the affected files (`reconverted-gob`) and skips the rest.
-* **Native folder picker:** type `B` to choose the pack with the Windows folder dialog.
+**Version 2.0.0**
 
 ## Download
 Grab the latest standalone `.zip` (includes Portable Python, `texconv`, and `txtg-cli` — no setup required) from the **[Releases](../../releases)** page.
@@ -18,6 +12,15 @@ Grab the latest standalone `.zip` (includes Portable Python, `texconv`, and `txt
 GameBanana: https://gamebanana.com/tools/25209
 
 Nexusmods: https://www.nexusmods.com/legendofzeldatearsofthekingdom/mods/208
+
+## What's New in v2.0.0
+
+* Fixed mip 0 extraction for non-power-of-two GOB textures in `txtg.py`, removing the black blocks that appeared in the bottom-right corner.
+* Restored 33 previously skipped textures to full 2048 px 2K resolution.
+* Re-running over an existing 2K folder now rebuilds only the affected files and logs them as `reconverted-gob`.
+* Added the native Windows folder picker (`B`) during pack selection.
+
+> **Note on non-power-of-two textures:** version 2.0.0 reads mip 0 from the full padded GOB surface instead of the linear slice, so textures such as 2867x1434 and 717x2867 convert correctly. Only `Rock_LargeCliffWide_A` (`alb` and `nrm`) remains excluded as a precaution.
 
 ## How to Use
 1. Extract the downloaded `.zip` anywhere on your PC.
@@ -33,14 +36,6 @@ Nexusmods: https://www.nexusmods.com/legendofzeldatearsofthekingdom/mods/208
 * Downscales textures larger than 2048px down to **2K**, keeping original BC compression and mipmaps.
 * Patches `System/HeapSize/Product.Nin_NX_NVN.HeapDef.byml.zs` to cap the texture heap at **1,800,000 KiB** (6 GB preset) or **2,600,000 KiB** (8 GB preset).
 * Tested on a **GTX 1660 Super (6 GB)** for 6.5+ hours with ~4.0–4.2 GB dedicated VRAM usage and zero memory leaks.
-
-## Problematic HDPacks Textures
-
-Version 2.0.0 fixed GOB block deswizzling for textures whose side is not a power of two (for example 2867x1434 and 717x2867). Mip 0 is now read from the full padded GOB surface instead of being cut at `Linear`, which removes the black bands in the bottom-right corner.
-
-Only `rock_largecliffwide_a_alb` and `rock_largecliffwide_a_nrm` stay out of the generated pack, as a precaution, until the original defect of those two is explained. For these two the game falls back to the Nintendo texture.
-
-When 2.0.0 runs over a 2K folder created by older versions, the affected textures are rebuilt from the 4K pack automatically, with no need to delete the mod.
 
 ## Credits & License
 * Created by **Trompt** (`@TromptZ`).
