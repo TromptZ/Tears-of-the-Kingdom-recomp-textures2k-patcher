@@ -34,13 +34,13 @@ Nexusmods: https://www.nexusmods.com/legendofzeldatearsofthekingdom/mods/208
 * Patches `System/HeapSize/Product.Nin_NX_NVN.HeapDef.byml.zs` to cap the texture heap at **1,800,000 KiB** (6 GB preset) or **2,600,000 KiB** (8 GB preset).
 * Tested on a **GTX 1660 Super (6 GB)** for 6.5+ hours with ~4.0–4.2 GB dedicated VRAM usage and zero memory leaks.
 
-## Texturas problemáticas do HDPacks
+## Problematic HDPacks Textures
 
-A versão 2.0.0 corrigiu o deswizzle do bloco GOB em texturas cujo lado não é potência de 2 (por exemplo 2867x1434 e 717x2867). O mip 0 agora é lido da superfície GOB completa com padding, e não mais cortado em `Linear`, o que elimina as faixas pretas no canto inferior direito.
+Version 2.0.0 fixed GOB block deswizzling for textures whose side is not a power of two (for example 2867x1434 and 717x2867). Mip 0 is now read from the full padded GOB surface instead of being cut at `Linear`, which removes the black bands in the bottom-right corner.
 
-Permanecem fora do pacote gerado apenas `rock_largecliffwide_a_alb` e `rock_largecliffwide_a_nrm`, por precaução, até o defeito original dessas duas ser explicado. Nessas duas o jogo usa a textura da Nintendo.
+Only `rock_largecliffwide_a_alb` and `rock_largecliffwide_a_nrm` stay out of the generated pack, as a precaution, until the original defect of those two is explained. For these two the game falls back to the Nintendo texture.
 
-Ao rodar a 2.0.0 sobre uma pasta 2K criada por versões antigas, as texturas afetadas são reconvertidas a partir do pack 4K automaticamente, sem precisar apagar o mod.
+When 2.0.0 runs over a 2K folder created by older versions, the affected textures are rebuilt from the 4K pack automatically, with no need to delete the mod.
 
 ## Credits & License
 * Created by **Trompt** (`@TromptZ`).
