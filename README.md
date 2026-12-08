@@ -13,15 +13,6 @@ GameBanana: https://gamebanana.com/tools/25209
 
 Nexusmods: https://www.nexusmods.com/legendofzeldatearsofthekingdom/mods/208
 
-## What's New in v2.0.0
-
-* Fixed mip 0 extraction for non-power-of-two GOB textures in `txtg.py`, removing the black blocks that appeared in the bottom-right corner.
-* Restored 33 previously skipped textures to full 2048 px 2K resolution.
-* Re-running over an existing 2K folder now rebuilds only the affected files and logs them as `reconverted-gob`.
-* Added the native Windows folder picker (`B`) during pack selection.
-
-> **Note on non-power-of-two textures:** version 2.0.0 reads mip 0 from the full padded GOB surface instead of the linear slice, so textures such as 2867x1434 and 717x2867 convert correctly. Only `Rock_LargeCliffWide_A` (`alb` and `nrm`) remains excluded as a precaution.
-
 ## How to Use
 1. Extract the downloaded `.zip` anywhere on your PC.
 2. Double-click **`run.bat`**.
